@@ -24,11 +24,17 @@ for item in "${items[@]}"; do
     fi
 done
 
-if [ ! -e "PebbleOS/build/pebbleos" ]; then
-    echo "error: missing required item: PebbleOS/build/pebbleos (did you build the simulator?)" >&2
-    exit 1
-fi
+for item in "PebbleOS/build/pebbleos" "PebbleOS/build/system_resources.pbpack"; do
+    if [ ! -e "$item" ]; then
+        echo "error: missing required item: $item (did you build the simulator?)" >&2
+        exit 1
+    fi
+done
 
 mkdir -- "$output_path"
 cp -R -- "${items[@]}" "$output_path/"
 cp -- "PebbleOS/build/pebbleos" "$output_path/"
+cp -- "PebbleOS/build/system_resources.pbpack" "$output_path/"
+
+tar -Jcf "${output_path}.tar.xz" -C "$(dirname -- "$output_path")" "$(basename -- "$output_path")"
+rm -rf -- "$output_path"

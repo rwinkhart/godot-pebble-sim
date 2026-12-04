@@ -57,7 +57,8 @@ seconds, so a new run is picked up without restarting the scene.
 ## 5. Package for external use
 
 If everything is working, go ahead and use the included `package.sh` script to
-create a portable Godot project that can be removed from this repo.
+create a portable Godot project that can be removed from this repo. It writes
+the project to `<output-path>` and then packs it into `<output-path>.tar.xz`.
 
 ## Input
 
