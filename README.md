@@ -54,6 +54,11 @@ The node exposes:
 If the simulator restarts, the view remaps the object within a couple of
 seconds, so a new run is picked up without restarting the scene.
 
+## 5. Package for external use
+
+If everything is working, go ahead and use the included `package.sh` script to
+create a portable Godot project that can be removed from this repo.
+
 ## Input
 
 The view is display-only for now; it does not forward mouse or keyboard input.
