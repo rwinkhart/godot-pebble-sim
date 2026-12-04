@@ -14,6 +14,7 @@ env.Append(CPPPATH=["src/", sdl_display_dir])
 
 sources = Glob("src/*.cpp")
 
-# Produces bin/libpebble_sim.so; pebble_sim.gdextension lists that path.
-library = env.SharedLibrary("bin/pebble_sim", source=sources)
+# One library per target, e.g. bin/libpebble_sim.linux.template_debug.x86_64.so;
+# pebble_sim.gdextension lists both the debug and release paths.
+library = env.SharedLibrary("bin/pebble_sim" + env["suffix"], source=sources)
 Default(library)

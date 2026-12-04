@@ -36,8 +36,12 @@ If that prints a size and writes a PNG of the watch, the firmware half works.
 
 ## 3. Build the extension (glibc 2.34+)
 
+Build both targets: the editor loads the debug library, and release exports
+load the release library.
+
 ```shell
 scons platform=linux target=template_debug api_version=4.7
+scons platform=linux target=template_release api_version=4.7
 ```
 
 ## 4. Run the scene
