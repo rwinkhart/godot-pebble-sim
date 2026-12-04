@@ -1,0 +1,77 @@
+# Godot PebbleOS Simulator Texture
+
+Shows the native simulator's display as a `Texture2D` in a Godot 4 scene on
+Linux. The simulator runs as its own process and publishes frames through POSIX
+shared memory (`/dev/shm`); a GDExtension maps that memory and updates an
+`ImageTexture`.
+
+## 1. Clone w/submodules
+
+```shell
+git clone --recurse-submodules https://github.com/rwinkhart/godot-pebble-sim.git
+```
+
+## 2. Build & run the simulator
+
+Build the PebbleOS native simulator as documented [here](https://developer.repebble.com/pebbleos/docs/development/emulation/native_simulator/).
+Build the version from the included submodule, not upstream.
+
+Run it with `-F`. The option makes the display bottom write frames to
+shared memory and skips the SDL window (SDL starts on its dummy video driver):
+
+```shell
+./PebbleOS/build/pebbleos -F /pebble-sim
+```
+
+The name is a POSIX shared-memory object, which Linux exposes as
+`/dev/shm/pebble-sim`; the leading slash is optional.
+
+### Verify without Godot
+
+```shell
+python3 read_shm.py /pebble-sim --png /tmp/frame.png
+```
+
+If that prints a size and writes a PNG of the watch, the firmware half works.
+
+## 3. Build the extension (glibc 2.34+)
+
+```shell
+scons platform=linux target=template_debug api_version=4.7
+```
+
+## 4. Run the scene
+
+Open `project.godot` and press play. `main.gd` creates a
+`PebbleSimView`, sets `shm_name = "/pebble-sim"` and stretches it over the
+window. The texture uses nearest filtering so watch pixels stay crisp.
+
+The node exposes:
+
+- `shm_name: String` — the simulator's `-F` name.
+- `sunlight: bool` — the simulator's L-key palette, applied to the held frame.
+
+If the simulator restarts, the view remaps the object within a couple of
+seconds, so a new run is picked up without restarting the scene.
+
+## Input
+
+The view is display-only for now; it does not forward mouse or keyboard input.
+The simulator's remote-input endpoint already supports buttons, held-button
+masks, swipes and touch (`PebbleOS/pebble/kernel/remote_input.h`), so forwarding input
+means sending those messages over the Pebble protocol console — the same way
+`pbl emulator touch` does (`PebbleOS/tools/libs/pbl-cli/pbl/emulator.py`). That is the
+natural next step.
+
+## Limitations
+
+- Linux only; the frame sink and the extension both use POSIX shared memory
+  under `/dev/shm`.
+- Header/geometry changes during a run (a board change at runtime) are not
+  synchronized by the seqlock; geometry is expected to be fixed at boot.
+
+## TODO
+- Simulator lifecycle handling
+    - Bundle & launch the simulator from within Godot
+    - Safely close & clean /dev/shm
+- Input support

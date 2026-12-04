@@ -1,0 +1,19 @@
+#!/usr/bin/env python
+
+# godot-cpp 10.0.0-stable needs an explicit API version; default to 4.7 and
+# let `api_version=...` on the command line override it.
+api_version = ARGUMENTS.get("api_version", "4.7")
+Export("api_version")
+
+env = SConscript("godot-cpp/SConstruct")
+
+# The shared-memory contract lives in the PebbleOS submodule's SDL display
+# driver (PebbleOS/drivers/display/sdl/sim_shm.h).
+sdl_display_dir = Dir("#/PebbleOS/drivers/display/sdl").abspath
+env.Append(CPPPATH=["src/", sdl_display_dir])
+
+sources = Glob("src/*.cpp")
+
+# Produces bin/libpebble_sim.so; pebble_sim.gdextension lists that path.
+library = env.SharedLibrary("bin/pebble_sim", source=sources)
+Default(library)
