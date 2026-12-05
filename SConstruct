@@ -16,5 +16,8 @@ sources = Glob("src/*.cpp")
 
 # One library per target, e.g. bin/libpebble_sim.linux.template_debug.x86_64.so;
 # pebble_sim.gdextension lists both the debug and release paths.
-library = env.SharedLibrary("bin/pebble_sim" + env["suffix"], source=sources)
+library_name = "{}{}{}{}".format(
+    env.subst("$SHLIBPREFIX"), "pebble_sim", env["suffix"], env.subst("$SHLIBSUFFIX")
+)
+library = env.SharedLibrary("bin/" + library_name, source=sources)
 Default(library)
