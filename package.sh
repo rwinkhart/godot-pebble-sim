@@ -51,5 +51,5 @@ cp -- "${libs[@]}" "$output_path/bin/"
 cp -- "PebbleOS/build/pebbleos" "$output_path/"
 cp -- "PebbleOS/build/system_resources.pbpack" "$output_path/"
 
-tar -Jcf "${output_path}.tar.xz" -C "$(dirname -- "$output_path")" "$(basename -- "$output_path")"
-rm -rf -- "$output_path"
+#tar -Jcf "${output_path}.tar.xz" -C "$(dirname -- "$output_path")" "$(basename -- "$output_path")"
+#rm -rf -- "$output_path"
