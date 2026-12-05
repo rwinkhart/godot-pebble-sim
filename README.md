@@ -8,7 +8,7 @@ shared memory (`/dev/shm`); a GDExtension maps that memory and updates an
 ## 1. Clone w/submodules
 
 ```shell
-git clone --recurse-submodules --depth 1 https://github.com/rwinkhart/godot-pebble-sim.git
+git clone --recurse-submodules --shallow-submodules --depth 1 https://github.com/rwinkhart/godot-pebble-sim.git
 ```
 
 ## 2. Build & run the simulator

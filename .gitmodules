@@ -2,8 +2,10 @@
 	path = PebbleOS
 	url = https://github.com/rwinkhart/PebbleOS-rwinkhart.git
 	branch = display-headless-shm
+	shallow = true
 
 [submodule "godot-cpp"]
 	path = godot-cpp
 	url = https://github.com/godotengine/godot-cpp.git
 	branch = 10.0.0-stable
+	shallow = true
