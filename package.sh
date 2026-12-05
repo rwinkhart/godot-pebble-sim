@@ -12,8 +12,7 @@ output_path="$(realpath -m -- "$1")"
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 if [ -e "$output_path" ]; then
-    echo "error: output path already exists: $output_path" >&2
-    exit 1
+    rm -rf $output_path
 fi
 
 items=(main.gd main.tscn pebble_sim.gdextension project.godot)
