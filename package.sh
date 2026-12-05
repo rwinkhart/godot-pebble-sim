@@ -15,8 +15,8 @@ if [ -e "$output_path" ]; then
     rm -rf $output_path
 fi
 
-items=(main.gd main.tscn pebble_sim.gdextension project.godot)
-for item in "${items[@]}"; do
+project_items=(main.gd main.tscn project.godot)
+for item in "${project_items[@]}" addons/pebble-sim/pebble_sim.gdextension; do
     if [ ! -e "$item" ]; then
         echo "error: missing required item: $item" >&2
         exit 1
@@ -28,9 +28,9 @@ done
 shopt -s nullglob
 libs=()
 for target in template_debug template_release; do
-    matches=(bin/libpebble_sim.linux."${target}".*.so)
+    matches=(addons/pebble-sim/libpebble_sim.linux."${target}".*.so)
     if [ "${#matches[@]}" -eq 0 ]; then
-        echo "error: missing ${target} library in bin/ (did you build both targets?)" >&2
+        echo "error: missing ${target} library in addons/pebble-sim/ (did you build both targets?)" >&2
         exit 1
     fi
     libs+=("${matches[@]}")
@@ -43,12 +43,17 @@ for item in "PebbleOS/build/pebbleos" "PebbleOS/build/system_resources.pbpack"; 
     fi
 done
 
+# The extension, its libraries, and the simulator artifacts are installed as an
+# addon so consumers can drop the directory into a project.
+addon_path="$output_path/addons/pebble-sim"
+
 mkdir -- "$output_path"
-cp -R -- "${items[@]}" "$output_path/"
-mkdir -- "$output_path/bin"
-cp -- "${libs[@]}" "$output_path/bin/"
-cp -- "PebbleOS/build/pebbleos" "$output_path/"
-cp -- "PebbleOS/build/system_resources.pbpack" "$output_path/"
+cp -R -- "${project_items[@]}" "$output_path/"
+mkdir -p -- "$addon_path"
+cp -- addons/pebble-sim/pebble_sim.gdextension "$addon_path/"
+cp -- "${libs[@]}" "$addon_path/"
+cp -- "PebbleOS/build/pebbleos" "$addon_path/"
+cp -- "PebbleOS/build/system_resources.pbpack" "$addon_path/"
 
 #tar -Jcf "${output_path}.tar.xz" -C "$(dirname -- "$output_path")" "$(basename -- "$output_path")"
 #rm -rf -- "$output_path"
