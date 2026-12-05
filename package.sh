@@ -28,9 +28,9 @@ done
 shopt -s nullglob
 libs=()
 for target in template_debug template_release; do
-    matches=(addons/pebble-sim/libpebble_sim.linux."${target}".*.so)
+    matches=(addons/pebble-sim/bin/libpebble_sim.linux."${target}".*.so)
     if [ "${#matches[@]}" -eq 0 ]; then
-        echo "error: missing ${target} library in addons/pebble-sim/ (did you build both targets?)" >&2
+        echo "error: missing ${target} library in addons/pebble-sim/bin/ (did you build both targets?)" >&2
         exit 1
     fi
     libs+=("${matches[@]}")
@@ -49,9 +49,9 @@ addon_path="$output_path/addons/pebble-sim"
 
 mkdir -- "$output_path"
 cp -R -- "${project_items[@]}" "$output_path/"
-mkdir -p -- "$addon_path"
+mkdir -p -- "$addon_path/bin"
 cp -- addons/pebble-sim/pebble_sim.gdextension "$addon_path/"
-cp -- "${libs[@]}" "$addon_path/"
+cp -- "${libs[@]}" "$addon_path/bin/"
 cp -- "PebbleOS/build/pebbleos" "$addon_path/"
 cp -- "PebbleOS/build/system_resources.pbpack" "$addon_path/"
 

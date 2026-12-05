@@ -15,10 +15,10 @@ env.Append(CPPPATH=["src/", sdl_display_dir])
 sources = Glob("src/*.cpp")
 
 # One library per target, e.g.
-# addons/pebble-sim/libpebble_sim.linux.template_debug.x86_64.so;
+# addons/pebble-sim/bin/libpebble_sim.linux.template_debug.x86_64.so;
 # pebble_sim.gdextension lists both the debug and release paths.
 library_name = "{}{}{}{}".format(
     env.subst("$SHLIBPREFIX"), "pebble_sim", env["suffix"], env.subst("$SHLIBSUFFIX")
 )
-library = env.SharedLibrary("addons/pebble-sim/" + library_name, source=sources)
+library = env.SharedLibrary("addons/pebble-sim/bin/" + library_name, source=sources)
 Default(library)
