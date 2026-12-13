@@ -1,7 +1,7 @@
 [submodule "PebbleOS"]
 	path = PebbleOS
 	url = https://github.com/rwinkhart/PebbleOS-rwinkhart.git
-	branch = display-headless-shm
+	branch = v4.48.2-display-headless-shm
 	shallow = true
 
 [submodule "godot-cpp"]
