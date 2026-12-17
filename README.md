@@ -61,6 +61,9 @@ The node exposes:
   `-a <MAC>`, in `XX:XX:XX:XX:XX:XX` form. The simulator is not launched if this
   is missing or invalid.
 - `sunlight: bool` — the simulator's L-key palette, applied to the held frame.
+- `bluetooth_hci: bool` — when true, passes `-b 9000` to the simulator to
+  connect its Bluetooth HCI UART to an H4 controller on `localhost:9000` (for
+  example Bumble's `tcp-server`). When false, no extra arguments are passed.
 
 If the simulator restarts, the view remaps the object within a couple of
 seconds, so a new run is picked up without restarting the scene.

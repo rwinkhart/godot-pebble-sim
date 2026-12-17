@@ -61,7 +61,7 @@ bool is_valid_bt_mac(const String &p_mac) {
 }
 
 void launch_simulator(const String &p_shm_name, const String &p_pebbleos_path,
-                      const String &p_bt_mac) {
+                      const String &p_bt_mac, bool p_bluetooth_hci) {
   if (s_sim_pid > 0) {
     int status = 0;
     if (waitpid(s_sim_pid, &status, WNOHANG) == 0) {
@@ -129,7 +129,14 @@ void launch_simulator(const String &p_shm_name, const String &p_pebbleos_path,
       const_cast<char *>("-a"),
       const_cast<char *>(bt_mac.get_data()),
       nullptr,
+      nullptr,
+      nullptr,
+      nullptr,
   };
+  if (p_bluetooth_hci) {
+    argv[6] = const_cast<char *>("-b");
+    argv[7] = const_cast<char *>("9000");
+  }
 
   posix_spawn_file_actions_t actions;
   int err = posix_spawn_file_actions_init(&actions);
@@ -186,13 +193,17 @@ void PebbleSimView::_bind_methods() {
   ClassDB::bind_method(D_METHOD("set_sunlight", "enabled"), &PebbleSimView::set_sunlight);
   ClassDB::bind_method(D_METHOD("get_sunlight"), &PebbleSimView::get_sunlight);
   ADD_PROPERTY(PropertyInfo(Variant::BOOL, "sunlight"), "set_sunlight", "get_sunlight");
+
+  ClassDB::bind_method(D_METHOD("set_bluetooth_hci", "enabled"), &PebbleSimView::set_bluetooth_hci);
+  ClassDB::bind_method(D_METHOD("get_bluetooth_hci"), &PebbleSimView::get_bluetooth_hci);
+  ADD_PROPERTY(PropertyInfo(Variant::BOOL, "bluetooth_hci"), "set_bluetooth_hci", "get_bluetooth_hci");
 }
 
 void PebbleSimView::_ready() {
   set_process(true);
   // Watch pixels are not meant to be smoothed.
   set_texture_filter(TEXTURE_FILTER_NEAREST);
-  launch_simulator(m_name, m_pebbleos_path, m_pebbleos_bt_mac);
+  launch_simulator(m_name, m_pebbleos_path, m_pebbleos_bt_mac, m_bluetooth_hci);
 }
 
 void PebbleSimView::_exit_tree() {
@@ -241,6 +252,14 @@ void PebbleSimView::set_sunlight(bool p_enabled) {
 
 bool PebbleSimView::get_sunlight() const {
   return m_sunlight;
+}
+
+void PebbleSimView::set_bluetooth_hci(bool p_enabled) {
+  m_bluetooth_hci = p_enabled;
+}
+
+bool PebbleSimView::get_bluetooth_hci() const {
+  return m_bluetooth_hci;
 }
 
 bool PebbleSimView::_open() {

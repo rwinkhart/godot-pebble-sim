@@ -53,6 +53,10 @@ public:
   void set_sunlight(bool p_enabled);
   bool get_sunlight() const;
 
+  // Connect the Bluetooth HCI UART to an H4 controller on localhost:9000 (-b 9000).
+  void set_bluetooth_hci(bool p_enabled);
+  bool get_bluetooth_hci() const;
+
 private:
   bool _open();
   void _close();
@@ -64,6 +68,7 @@ private:
   String m_pebbleos_path;
   String m_pebbleos_bt_mac;
   bool m_sunlight = false;
+  bool m_bluetooth_hci = false;
   int m_width = 0;
   int m_height = 0;
   uint32_t m_last_sequence = 0;
