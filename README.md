@@ -22,10 +22,6 @@ simulator is killed when Godot exits. The option makes the display bottom
 write frames to shared memory and skips the SDL window (SDL starts on its
 dummy video driver).
 
-```shell
-./PebbleOS/build/pebbleos -F /pebble-sim
-```
-
 The name is a POSIX shared-memory object, which Linux exposes as
 `/dev/shm/pebble-sim`; the leading slash is optional.
 
