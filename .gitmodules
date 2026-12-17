@@ -6,3 +6,5 @@
 [submodule "PebbleOS"]
 	path = PebbleOS
 	url = https://github.com/rwinkhart/PebbleOS-rwinkhart
+	branch = dec_16_2026-display-headless-shm
+	shallow = true
