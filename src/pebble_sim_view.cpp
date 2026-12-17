@@ -1,20 +1,99 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
 #include "pebble_sim_view.h"
 
 #include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/error_macros.hpp>
 #include <godot_cpp/core/property_info.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
 #include <fcntl.h>
+#include <spawn.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <cstring>
 
 #include "sim_shm.h"
 
 using namespace godot;
+
+extern char **environ;
+
+namespace {
+
+pid_t s_sim_pid = -1;
+
+void reap_simulator() {
+  if (s_sim_pid <= 0) {
+    return;
+  }
+  int status = 0;
+  pid_t result = waitpid(s_sim_pid, &status, WNOHANG);
+  if (result == s_sim_pid || (result < 0 && errno == ECHILD)) {
+    s_sim_pid = -1;
+  }
+}
+
+void launch_simulator(const String &p_shm_name) {
+  if (s_sim_pid > 0) {
+    int status = 0;
+    if (waitpid(s_sim_pid, &status, WNOHANG) == 0) {
+      return;
+    }
+    s_sim_pid = -1;
+  }
+
+  ProjectSettings *settings = ProjectSettings::get_singleton();
+  if (settings == nullptr) {
+    return;
+  }
+
+  const String addon_dir = settings->globalize_path("res://addons/pebble-sim");
+  const String wrapper_path = addon_dir.path_join("bin/pebble_sim_launch_wrapper");
+  const String pebbleos_path = addon_dir.path_join("pebbleos");
+
+  CharString wrapper = wrapper_path.utf8();
+  CharString pebbleos = pebbleos_path.utf8();
+  CharString shm = p_shm_name.utf8();
+  CharString addon = addon_dir.utf8();
+  char *argv[] = {
+      const_cast<char *>(wrapper.get_data()),
+      const_cast<char *>(pebbleos.get_data()),
+      const_cast<char *>("-F"),
+      const_cast<char *>(shm.get_data()),
+      nullptr,
+  };
+
+  // Run from the addon directory so pebbleos finds its resources and keeps
+  // pebbleos-flash.bin next to itself.
+  posix_spawn_file_actions_t actions;
+  int err = posix_spawn_file_actions_init(&actions);
+  if (err != 0) {
+    ERR_PRINT("PebbleSim: failed to initialize spawn actions");
+    return;
+  }
+  posix_spawn_file_actions_addchdir_np(&actions, addon.get_data());
+
+  pid_t pid = -1;
+  err = posix_spawn(&pid, wrapper.get_data(), &actions, nullptr, argv, environ);
+  posix_spawn_file_actions_destroy(&actions);
+  if (err != 0) {
+    ERR_PRINT("PebbleSim: failed to launch simulator wrapper");
+    ERR_PRINT(wrapper_path);
+    return;
+  }
+  s_sim_pid = pid;
+}
+
+} // namespace
 
 // The same palette the simulator's SDL window uses (drivers/display/sdl/bottom.c).
 static const uint32_t s_sunlight_lut[64] = {
@@ -48,6 +127,7 @@ void PebbleSimView::_ready() {
   set_process(true);
   // Watch pixels are not meant to be smoothed.
   set_texture_filter(TEXTURE_FILTER_NEAREST);
+  launch_simulator(m_name);
 }
 
 void PebbleSimView::_exit_tree() {
@@ -223,6 +303,8 @@ void PebbleSimView::_decode() {
 }
 
 void PebbleSimView::_process(double delta) {
+  reap_simulator();
+
   if (!_open()) {
     return;
   }

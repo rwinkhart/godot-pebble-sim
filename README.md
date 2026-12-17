@@ -16,8 +16,11 @@ git clone --recurse-submodules --shallow-submodules --depth 1 https://github.com
 Build the PebbleOS native simulator as documented [here](https://developer.repebble.com/pebbleos/docs/development/emulation/native_simulator/).
 Build the version from the included submodule, not upstream.
 
-Run it with `-F`. The option makes the display bottom write frames to
-shared memory and skips the SDL window (SDL starts on its dummy video driver):
+The extension launches it automatically with `-F /pebble-sim` through the
+`pebble_sim_launch_wrapper` helper, which sets `PR_SET_PDEATHSIG` so the
+simulator is killed when Godot exits. The option makes the display bottom
+write frames to shared memory and skips the SDL window (SDL starts on its
+dummy video driver).
 
 ```shell
 ./PebbleOS/build/pebbleos -F /pebble-sim
@@ -81,7 +84,5 @@ natural next step.
   synchronized by the seqlock; geometry is expected to be fixed at boot.
 
 ## TODO
-- Simulator lifecycle handling
-    - Bundle & launch the simulator from within Godot
-    - Safely close & clean /dev/shm
 - Input support
+- Bluetooth HCI support

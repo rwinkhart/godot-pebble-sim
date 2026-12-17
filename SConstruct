@@ -21,4 +21,10 @@ library_name = "{}{}{}{}".format(
     env.subst("$SHLIBPREFIX"), "pebble_sim", env["suffix"], env.subst("$SHLIBSUFFIX")
 )
 library = env.SharedLibrary("addons/pebble-sim/bin/" + library_name, source=sources)
-Default(library)
+
+# Launches pebbleos after asking the kernel to kill it when Godot exits.
+launch_wrapper = env.Program(
+    "addons/pebble-sim/bin/pebble_sim_launch_wrapper",
+    source=["src/pebble_sim_launch_wrapper.c"],
+)
+Default([library, launch_wrapper])
