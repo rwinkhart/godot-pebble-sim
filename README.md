@@ -16,11 +16,12 @@ git clone --recurse-submodules --shallow-submodules --depth 1 https://github.com
 Build the PebbleOS native simulator as documented [here](https://developer.repebble.com/pebbleos/docs/development/emulation/native_simulator/).
 Build the version from the included submodule, not upstream.
 
-The extension launches it automatically with `-F /pebble-sim -a <MAC>` through
-the `pebble_sim_launch_wrapper` helper, which sets `PR_SET_PDEATHSIG` so the
-simulator is killed when Godot exits. The option makes the display bottom
-write frames to shared memory and skips the SDL window (SDL starts on its
-dummy video driver).
+The extension launches it automatically with `-F /pebble-sim -a <MAC> -c <port>`
+through the `pebble_sim_launch_wrapper` helper, which sets
+`PR_SET_PDEATHSIG` so the simulator is killed when Godot exits. `-F` makes the
+display bottom write frames to shared memory and skips the SDL window (SDL
+starts on its dummy video driver), and `-c` serves the firmware console on a
+loopback TCP port for input injection.
 
 The name is a POSIX shared-memory object, which Linux exposes as
 `/dev/shm/pebble-sim`; the leading slash is optional.
@@ -64,6 +65,9 @@ The node exposes:
 - `bluetooth_hci: bool` — when true, passes `-b 9000` to the simulator to
   connect its Bluetooth HCI UART to an H4 controller on `localhost:9000` (for
   example Bumble's `tcp-server`). When false, no extra arguments are passed.
+- `console_port: int` — TCP port passed to the simulator as `-c <port>` for
+  the console connection used to inject input. Defaults to `12345`; set to `0`
+  to disable input. Set it before adding the node to the tree.
 
 If the simulator restarts, the view remaps the object within a couple of
 seconds, so a new run is picked up without restarting the scene.
@@ -76,12 +80,32 @@ the project to `<output-path>` and then packs it into `<output-path>.tar.xz`.
 
 ## Input
 
-The view is display-only for now; it does not forward mouse or keyboard input.
-The simulator's remote-input endpoint already supports buttons, held-button
-masks, swipes and touch (`PebbleOS/pebble/kernel/remote_input.h`), so forwarding input
-means sending those messages over the Pebble protocol console — the same way
-`pbl emulator touch` does (`PebbleOS/tools/libs/pbl-cli/pbl/emulator.py`). That is the
-natural next step.
+The view controls the watch through the firmware's remote input endpoint
+(`PebbleOS/pebble/src/services/remote_input/service.c`) over the simulator's
+console. It opens the Pebble protocol session over the console's binary-frame
+channel and speaks the protocol directly, with no Python or `libpebble2`
+dependency.
+
+`is_input_connected()` reports whether the console session is ready, and
+`input_connection_changed(connected)` fires when it opens or closes. Input
+calls return `false` if the request was not queued (usually because the
+session is not ready yet):
+
+```gdscript
+view.press_button(PebbleSimView.BUTTON_SELECT) # 1 press
+view.press_button(PebbleSimView.BUTTON_UP, 2, 50, 20) # 2 presses, 50 ms hold, 20 ms gap
+view.set_buttons((1 << PebbleSimView.BUTTON_UP) | (1 << PebbleSimView.BUTTON_SELECT)) # held chord
+view.set_buttons(0) # release all held buttons
+view.swipe(PebbleSimView.SWIPE_LEFT, 150)
+view.touch(100, 80, 100, 80, 100) # tap; a different end point drags
+```
+
+Button IDs are `BUTTON_BACK`, `BUTTON_UP`, `BUTTON_SELECT` and `BUTTON_DOWN`;
+swipe directions are `SWIPE_UP`, `SWIPE_DOWN`, `SWIPE_LEFT` and `SWIPE_RIGHT`.
+The firmware answers every request with `remote_input_ack(command, status)`,
+where status is `RESULT_OK`, `RESULT_BUSY` (another injected sequence is still
+running) or `RESULT_INVALID`. Swipes and touch require a touch-enabled board
+and touch service; buttons work everywhere.
 
 ## Limitations
 
@@ -89,6 +113,5 @@ natural next step.
   under `/dev/shm`.
 - Header/geometry changes during a run (a board change at runtime) are not
   synchronized by the seqlock; geometry is expected to be fixed at boot.
-
-## TODO
-- Input support
+- The simulator console serves one TCP client at a time, so when the view is
+  connected, external tools such as `pbl console` cannot use the same port.
