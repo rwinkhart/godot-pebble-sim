@@ -42,13 +42,42 @@ void reap_simulator() {
   }
 }
 
-void launch_simulator(const String &p_shm_name) {
+bool is_valid_bt_mac(const String &p_mac) {
+  if (p_mac.length() != 17) {
+    return false;
+  }
+  for (int i = 0; i < 17; i++) {
+    const char32_t c = p_mac[i];
+    if (i % 3 == 2) {
+      if (c != ':') {
+        return false;
+      }
+    } else if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
+                 (c >= 'A' && c <= 'F'))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+void launch_simulator(const String &p_shm_name, const String &p_pebbleos_path,
+                      const String &p_bt_mac) {
   if (s_sim_pid > 0) {
     int status = 0;
     if (waitpid(s_sim_pid, &status, WNOHANG) == 0) {
       return;
     }
     s_sim_pid = -1;
+  }
+
+  if (p_bt_mac.is_empty()) {
+    ERR_PRINT("PebbleSim: pebbleos_bt_mac is required (XX:XX:XX:XX:XX:XX)");
+    return;
+  }
+  if (!is_valid_bt_mac(p_bt_mac)) {
+    ERR_PRINT(String("PebbleSim: invalid pebbleos_bt_mac ") + p_bt_mac +
+              String("; expected XX:XX:XX:XX:XX:XX"));
+    return;
   }
 
   ProjectSettings *settings = ProjectSettings::get_singleton();
@@ -58,29 +87,46 @@ void launch_simulator(const String &p_shm_name) {
 
   const String addon_dir = settings->globalize_path("res://addons/pebble-sim");
   const String wrapper_path = addon_dir.path_join("bin/pebble_sim_launch_wrapper");
-  const String pebbleos_path = addon_dir.path_join("pebbleos");
+
+  String pebbleos_path = p_pebbleos_path;
+  if (pebbleos_path.is_empty()) {
+    pebbleos_path = addon_dir.path_join("pebbleos");
+  } else {
+    pebbleos_path = settings->globalize_path(pebbleos_path);
+    if (pebbleos_path.is_relative_path()) {
+      pebbleos_path = addon_dir.path_join(pebbleos_path);
+    }
+  }
+
+  // Run from the binary's directory so pebbleos finds its resources and keeps
+  // pebbleos-flash.bin next to itself.
+  String work_dir = pebbleos_path.get_base_dir();
+  if (work_dir.is_empty()) {
+    work_dir = addon_dir;
+  }
 
   CharString wrapper = wrapper_path.utf8();
   CharString pebbleos = pebbleos_path.utf8();
   CharString shm = p_shm_name.utf8();
-  CharString addon = addon_dir.utf8();
+  CharString bt_mac = p_bt_mac.utf8();
+  CharString workdir = work_dir.utf8();
   char *argv[] = {
       const_cast<char *>(wrapper.get_data()),
       const_cast<char *>(pebbleos.get_data()),
       const_cast<char *>("-F"),
       const_cast<char *>(shm.get_data()),
+      const_cast<char *>("-a"),
+      const_cast<char *>(bt_mac.get_data()),
       nullptr,
   };
 
-  // Run from the addon directory so pebbleos finds its resources and keeps
-  // pebbleos-flash.bin next to itself.
   posix_spawn_file_actions_t actions;
   int err = posix_spawn_file_actions_init(&actions);
   if (err != 0) {
     ERR_PRINT("PebbleSim: failed to initialize spawn actions");
     return;
   }
-  posix_spawn_file_actions_addchdir_np(&actions, addon.get_data());
+  posix_spawn_file_actions_addchdir_np(&actions, workdir.get_data());
 
   pid_t pid = -1;
   err = posix_spawn(&pid, wrapper.get_data(), &actions, nullptr, argv, environ);
@@ -118,6 +164,14 @@ void PebbleSimView::_bind_methods() {
   ClassDB::bind_method(D_METHOD("get_shm_name"), &PebbleSimView::get_shm_name);
   ADD_PROPERTY(PropertyInfo(Variant::STRING, "shm_name"), "set_shm_name", "get_shm_name");
 
+  ClassDB::bind_method(D_METHOD("set_pebbleos_path", "path"), &PebbleSimView::set_pebbleos_path);
+  ClassDB::bind_method(D_METHOD("get_pebbleos_path"), &PebbleSimView::get_pebbleos_path);
+  ADD_PROPERTY(PropertyInfo(Variant::STRING, "pebbleos_path"), "set_pebbleos_path", "get_pebbleos_path");
+
+  ClassDB::bind_method(D_METHOD("set_pebbleos_bt_mac", "mac"), &PebbleSimView::set_pebbleos_bt_mac);
+  ClassDB::bind_method(D_METHOD("get_pebbleos_bt_mac"), &PebbleSimView::get_pebbleos_bt_mac);
+  ADD_PROPERTY(PropertyInfo(Variant::STRING, "pebbleos_bt_mac"), "set_pebbleos_bt_mac", "get_pebbleos_bt_mac");
+
   ClassDB::bind_method(D_METHOD("set_sunlight", "enabled"), &PebbleSimView::set_sunlight);
   ClassDB::bind_method(D_METHOD("get_sunlight"), &PebbleSimView::get_sunlight);
   ADD_PROPERTY(PropertyInfo(Variant::BOOL, "sunlight"), "set_sunlight", "get_sunlight");
@@ -127,7 +181,7 @@ void PebbleSimView::_ready() {
   set_process(true);
   // Watch pixels are not meant to be smoothed.
   set_texture_filter(TEXTURE_FILTER_NEAREST);
-  launch_simulator(m_name);
+  launch_simulator(m_name, m_pebbleos_path, m_pebbleos_bt_mac);
 }
 
 void PebbleSimView::_exit_tree() {
@@ -145,6 +199,22 @@ void PebbleSimView::set_shm_name(const String &p_name) {
 
 String PebbleSimView::get_shm_name() const {
   return m_name;
+}
+
+void PebbleSimView::set_pebbleos_path(const String &p_path) {
+  m_pebbleos_path = p_path;
+}
+
+String PebbleSimView::get_pebbleos_path() const {
+  return m_pebbleos_path;
+}
+
+void PebbleSimView::set_pebbleos_bt_mac(const String &p_mac) {
+  m_pebbleos_bt_mac = p_mac;
+}
+
+String PebbleSimView::get_pebbleos_bt_mac() const {
+  return m_pebbleos_bt_mac;
 }
 
 void PebbleSimView::set_sunlight(bool p_enabled) {

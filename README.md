@@ -16,8 +16,8 @@ git clone --recurse-submodules --shallow-submodules --depth 1 https://github.com
 Build the PebbleOS native simulator as documented [here](https://developer.repebble.com/pebbleos/docs/development/emulation/native_simulator/).
 Build the version from the included submodule, not upstream.
 
-The extension launches it automatically with `-F /pebble-sim` through the
-`pebble_sim_launch_wrapper` helper, which sets `PR_SET_PDEATHSIG` so the
+The extension launches it automatically with `-F /pebble-sim -a <MAC>` through
+the `pebble_sim_launch_wrapper` helper, which sets `PR_SET_PDEATHSIG` so the
 simulator is killed when Godot exits. The option makes the display bottom
 write frames to shared memory and skips the SDL window (SDL starts on its
 dummy video driver).
@@ -52,6 +52,14 @@ window. The texture uses nearest filtering so watch pixels stay crisp.
 The node exposes:
 
 - `shm_name: String` — the simulator's `-F` name.
+- `pebbleos_path: String` — optional path to the `pebbleos` binary; empty uses
+  `res://addons/pebble-sim/pebbleos`. Supports `res://`, absolute paths, and
+  paths relative to the addon directory. The simulator runs from the binary's
+  directory so it finds `system_resources.pbpack` and writes `pebbleos-flash.bin`
+  next to the binary.
+- `pebbleos_bt_mac: String` — required Bluetooth address passed to `pebbleos` as
+  `-a <MAC>`, in `XX:XX:XX:XX:XX:XX` form. The simulator is not launched if this
+  is missing or invalid.
 - `sunlight: bool` — the simulator's L-key palette, applied to the held frame.
 
 If the simulator restarts, the view remaps the object within a couple of

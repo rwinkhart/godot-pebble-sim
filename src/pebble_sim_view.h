@@ -41,6 +41,14 @@ public:
   void set_shm_name(const String &p_name);
   String get_shm_name() const;
 
+  // Optional override for the simulator binary; empty uses the bundled one.
+  void set_pebbleos_path(const String &p_path);
+  String get_pebbleos_path() const;
+
+  // Required Bluetooth address in XX:XX:XX:XX:XX:XX form, passed as -a.
+  void set_pebbleos_bt_mac(const String &p_mac);
+  String get_pebbleos_bt_mac() const;
+
   // Show the panel's colors as they look in sunlight, like the simulator's L.
   void set_sunlight(bool p_enabled);
   bool get_sunlight() const;
@@ -53,6 +61,8 @@ private:
   uint32_t _pixel(uint8_t p_value) const;
 
   String m_name = "/pebble-sim";
+  String m_pebbleos_path;
+  String m_pebbleos_bt_mac;
   bool m_sunlight = false;
   int m_width = 0;
   int m_height = 0;
