@@ -81,4 +81,3 @@ natural next step.
 
 ## TODO
 - Input support
-- Bluetooth HCI support
