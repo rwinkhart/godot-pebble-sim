@@ -80,6 +80,17 @@ void launch_simulator(const String &p_shm_name, const String &p_pebbleos_path,
     return;
   }
 
+  // Remove any stale shared-memory object left by a previous run so the
+  // simulator creates a fresh one and we don't read its old frames.
+  if (!p_shm_name.is_empty()) {
+    // Match the simulator, which always uses a leading '/' for the name.
+    CharString stale_shm = String(p_shm_name.begins_with("/") ? p_shm_name : "/" + p_shm_name).utf8();
+    if (shm_unlink(stale_shm.get_data()) != 0 && errno != ENOENT) {
+      WARN_PRINT(String("PebbleSim: failed to remove stale shared memory ") +
+                 p_shm_name + String(": ") + String(strerror(errno)));
+    }
+  }
+
   ProjectSettings *settings = ProjectSettings::get_singleton();
   if (settings == nullptr) {
     return;
