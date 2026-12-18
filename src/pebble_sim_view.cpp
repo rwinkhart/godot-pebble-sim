@@ -5,6 +5,7 @@
 #include "pebble_sim_view.h"
 
 #include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/error_macros.hpp>
@@ -35,6 +36,24 @@ extern char **environ;
 namespace {
 
 pid_t s_sim_pid = -1;
+
+// Resolves a res:// path to the filesystem. In the editor res:// maps to the
+// project directory, but in exported builds it is packed into the PCK and
+// globalize_path() returns a path relative to the executable's directory
+// instead of an absolute one.
+String resolve_res_path(const String &p_path) {
+  if (!p_path.begins_with("res://")) {
+    return p_path;
+  }
+  ProjectSettings *settings = ProjectSettings::get_singleton();
+  String global = settings != nullptr ? settings->globalize_path(p_path) : String();
+  if (!global.is_empty() && global.is_absolute_path()) {
+    return global;
+  }
+  String relative = global.is_empty() ? p_path.substr(6) : global;
+  String exe_dir = OS::get_singleton()->get_executable_path().get_base_dir();
+  return exe_dir.path_join(relative);
+}
 
 // Console frame and Pebble protocol transport constants, from
 // PebbleOS/docs/subsystems/console.md and PebbleOS/subsys/pp/transports/console.c.
@@ -243,14 +262,14 @@ void launch_simulator(const String &p_shm_name, const String &p_pebbleos_path,
     return;
   }
 
-  const String addon_dir = settings->globalize_path("res://addons/pebble-sim");
+  const String addon_dir = resolve_res_path("res://addons/pebble-sim");
   const String wrapper_path = addon_dir.path_join("bin/pebble_sim_launch_wrapper");
 
   String pebbleos_path = p_pebbleos_path;
   if (pebbleos_path.is_empty()) {
     pebbleos_path = addon_dir.path_join("pebbleos");
   } else {
-    pebbleos_path = settings->globalize_path(pebbleos_path);
+    pebbleos_path = resolve_res_path(pebbleos_path);
     if (pebbleos_path.is_relative_path()) {
       pebbleos_path = addon_dir.path_join(pebbleos_path);
     }
