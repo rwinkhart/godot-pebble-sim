@@ -75,6 +75,12 @@ public:
   void set_sunlight(bool p_enabled);
   bool get_sunlight() const;
 
+  // Leave pixels outside the display's round mask transparent instead of black,
+  // so the scene behind the view shows through the corners. No effect on a
+  // rectangular display.
+  void set_hide_round_corners(bool p_enabled);
+  bool get_hide_round_corners() const;
+
   // Connect the Bluetooth HCI UART to an H4 controller on localhost:9000 (-b 9000).
   void set_bluetooth_hci(bool p_enabled);
   bool get_bluetooth_hci() const;
@@ -130,6 +136,7 @@ private:
   String m_pebbleos_path;
   String m_pebbleos_bt_mac;
   bool m_sunlight = false;
+  bool m_hide_round_corners = false;
   bool m_bluetooth_hci = false;
   int m_console_port = 12345;
   int m_width = 0;

@@ -62,6 +62,9 @@ The node exposes:
   `-a <MAC>`, in `XX:XX:XX:XX:XX:XX` form. The simulator is not launched if this
   is missing or invalid.
 - `sunlight: bool` — the simulator's L-key palette, applied to the held frame.
+- `hide_round_corners: bool` — leave the pixels outside a round display's mask
+  transparent instead of black, so whatever is behind the view shows through
+  the corners. No effect on a rectangular display.
 - `bluetooth_hci: bool` — when true, passes `-b 9000` to the simulator to
   connect its Bluetooth HCI UART to an H4 controller on `localhost:9000` (for
   example Bumble's `tcp-server`). When false, no extra arguments are passed.

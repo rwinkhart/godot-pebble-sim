@@ -365,6 +365,12 @@ void PebbleSimView::_bind_methods() {
   ClassDB::bind_method(D_METHOD("get_sunlight"), &PebbleSimView::get_sunlight);
   ADD_PROPERTY(PropertyInfo(Variant::BOOL, "sunlight"), "set_sunlight", "get_sunlight");
 
+  ClassDB::bind_method(D_METHOD("set_hide_round_corners", "enabled"),
+                       &PebbleSimView::set_hide_round_corners);
+  ClassDB::bind_method(D_METHOD("get_hide_round_corners"), &PebbleSimView::get_hide_round_corners);
+  ADD_PROPERTY(PropertyInfo(Variant::BOOL, "hide_round_corners"), "set_hide_round_corners",
+               "get_hide_round_corners");
+
   ClassDB::bind_method(D_METHOD("set_bluetooth_hci", "enabled"), &PebbleSimView::set_bluetooth_hci);
   ClassDB::bind_method(D_METHOD("get_bluetooth_hci"), &PebbleSimView::get_bluetooth_hci);
   ADD_PROPERTY(PropertyInfo(Variant::BOOL, "bluetooth_hci"), "set_bluetooth_hci", "get_bluetooth_hci");
@@ -453,6 +459,21 @@ void PebbleSimView::set_sunlight(bool p_enabled) {
 
 bool PebbleSimView::get_sunlight() const {
   return m_sunlight;
+}
+
+void PebbleSimView::set_hide_round_corners(bool p_enabled) {
+  if (m_hide_round_corners == p_enabled) {
+    return;
+  }
+  m_hide_round_corners = p_enabled;
+  // Re-color the frame already held rather than waiting for the next one.
+  if (m_width > 0 && !m_raw.empty()) {
+    _decode();
+  }
+}
+
+bool PebbleSimView::get_hide_round_corners() const {
+  return m_hide_round_corners;
 }
 
 void PebbleSimView::set_bluetooth_hci(bool p_enabled) {
@@ -1055,7 +1076,8 @@ void PebbleSimView::_decode() {
       const int index = y * m_width + x;
 
       uint32_t color;
-      if (!m_mask.empty() && qy < (int)m_mask.size() && qx < m_mask[qy]) {
+      bool masked = !m_mask.empty() && qy < (int)m_mask.size() && qx < m_mask[qy];
+      if (masked) {
         color = 0xff000000u;
       } else {
         color = _pixel(m_raw[index]);
@@ -1064,7 +1086,7 @@ void PebbleSimView::_decode() {
       dst[index * 4 + 0] = (color >> 16) & 0xffu;
       dst[index * 4 + 1] = (color >> 8) & 0xffu;
       dst[index * 4 + 2] = color & 0xffu;
-      dst[index * 4 + 3] = 0xffu;
+      dst[index * 4 + 3] = (masked && m_hide_round_corners) ? 0u : 0xffu;
     }
   }
 
