@@ -60,6 +60,10 @@ String resolve_res_path(const String &p_path) {
 constexpr uint8_t kConsoleEsc = 0x1b;
 constexpr char kConsoleChannelPp = 'P';
 constexpr char kConsoleChannelAck = 'A';
+constexpr char kConsoleChannelNotification = 'N';
+constexpr uint8_t kNotificationEventAdded = 1u;
+constexpr size_t kNotificationEventUuidSize = 16u;
+constexpr size_t kUuidStringBufferLength = 38u;
 constexpr uint8_t kPpOpcodeData = 1u;
 constexpr uint8_t kPpOpcodeOpen = 2u;
 constexpr uint8_t kPpOpcodeClose = 3u;
@@ -391,6 +395,8 @@ void PebbleSimView::_bind_methods() {
   ADD_SIGNAL(MethodInfo("input_connection_changed", PropertyInfo(Variant::BOOL, "connected")));
   ADD_SIGNAL(MethodInfo("remote_input_ack", PropertyInfo(Variant::INT, "command"),
                         PropertyInfo(Variant::INT, "status")));
+  ADD_SIGNAL(MethodInfo("notification_received", PropertyInfo(Variant::STRING, "notification_id"),
+                        PropertyInfo(Variant::INT, "notification_type")));
 
   BIND_CONSTANT(BUTTON_BACK);
   BIND_CONSTANT(BUTTON_UP);
@@ -403,6 +409,10 @@ void PebbleSimView::_bind_methods() {
   BIND_CONSTANT(RESULT_OK);
   BIND_CONSTANT(RESULT_BUSY);
   BIND_CONSTANT(RESULT_INVALID);
+  BIND_CONSTANT(NOTIFICATION_MOBILE);
+  BIND_CONSTANT(NOTIFICATION_PHONE_CALL);
+  BIND_CONSTANT(NOTIFICATION_OTHER);
+  BIND_CONSTANT(NOTIFICATION_REMINDER);
 }
 
 void PebbleSimView::_ready() {
@@ -854,6 +864,8 @@ void PebbleSimView::_handle_frame(char p_channel, const std::vector<uint8_t> &p_
   if (p_channel == kConsoleChannelPp) {
     const std::vector<uint8_t> payload(p_raw.begin() + 1, p_raw.begin() + body_len);
     _handle_pp_payload(payload);
+  } else if (p_channel == kConsoleChannelNotification) {
+    _handle_notification_event(p_raw.data() + 1u, body_len - 1u);
   }
 }
 
@@ -921,6 +933,29 @@ void PebbleSimView::_process_pp_stream() {
       emit_signal("remote_input_ack", static_cast<int>(payload[0]), static_cast<int>(payload[1]));
     }
   }
+}
+
+void PebbleSimView::_handle_notification_event(const uint8_t *p_data, size_t p_len) {
+  if (p_len < 2u + kNotificationEventUuidSize || p_data[0] != kNotificationEventAdded) {
+    return;
+  }
+
+  const uint8_t *bytes = p_data + 2u;
+  static const char kHex[] = "0123456789abcdef";
+  char formatted[kUuidStringBufferLength];
+  size_t pos = 0;
+  formatted[pos++] = '{';
+  for (size_t i = 0; i < kNotificationEventUuidSize; i++) {
+    if (i >= 4u && i <= 10u && (i % 2u) == 0u) {
+      formatted[pos++] = '-';
+    }
+    formatted[pos++] = kHex[bytes[i] >> 4];
+    formatted[pos++] = kHex[bytes[i] & 0x0fu];
+  }
+  formatted[pos++] = '}';
+  formatted[pos] = '\0';
+
+  emit_signal("notification_received", String(formatted), static_cast<int>(p_data[1]));
 }
 
 void PebbleSimView::_append_out(const std::vector<uint8_t> &p_bytes) {

@@ -6,5 +6,5 @@
 [submodule "PebbleOS"]
 	path = PebbleOS
 	url = https://github.com/rwinkhart/PebbleOS-rwinkhart.git
-	branch = dec_20_2026_all_patches
+	branch = dec_24_2026_all_patches
 	shallow = true

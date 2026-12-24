@@ -110,6 +110,28 @@ where status is `RESULT_OK`, `RESULT_BUSY` (another injected sequence is still
 running) or `RESULT_INVALID`. Swipes and touch require a touch-enabled board
 and touch service; buttons work everywhere.
 
+## Notifications
+
+`notification_received(notification_id, notification_type)` fires when the
+watch receives a new notification or reminder that its alert policy accepts,
+from any source (phone/ANCS, timeline reminders, or notifications created on
+the watch). Notifications suppressed by Do Not Disturb, alert preferences, or
+low power mode do not fire it, and navigating notifications already stored in
+history does not fire it either. The id is formatted like Pebble's
+`uuid_to_string()` (`{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}`), and the type is
+one of `NOTIFICATION_MOBILE`, `NOTIFICATION_PHONE_CALL`, `NOTIFICATION_OTHER`,
+or `NOTIFICATION_REMINDER`.
+
+The firmware sends this event as a console frame on channel `N` (defined in
+`PebbleOS/pebble/apps/common/popups/notifications/notification_window.c`), so
+the console connection (`console_port`) must be enabled.
+
+```gdscript
+view.notification_received.connect(func(id: String, type: int):
+    print("notification: ", id, " type ", type)
+)
+```
+
 ## Limitations
 
 - Linux only; the frame sink and the extension both use POSIX shared memory

@@ -53,6 +53,14 @@ public:
     RESULT_INVALID = 2,
   };
 
+  // Kind of notification reported by the host notification event.
+  enum NotificationType {
+    NOTIFICATION_MOBILE = 1 << 0,
+    NOTIFICATION_PHONE_CALL = 1 << 1,
+    NOTIFICATION_OTHER = 1 << 2,
+    NOTIFICATION_REMINDER = 1 << 3,
+  };
+
   PebbleSimView();
   ~PebbleSimView() override;
 
@@ -127,6 +135,7 @@ private:
   void _handle_console_ack(uint8_t p_seq);
   void _handle_pp_payload(const std::vector<uint8_t> &p_payload);
   void _process_pp_stream();
+  void _handle_notification_event(const uint8_t *p_data, size_t p_len);
   void _append_out(const std::vector<uint8_t> &p_bytes);
   void _send_console_ack(uint8_t p_seq);
   void _send_open_frame();
